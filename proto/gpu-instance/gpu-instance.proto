@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package gpuinstance;
+
+option go_package = "module github.com/LokeshMudhalvan/GPU-Max/proto/gpuinstance";
+
+service GPUInstanceService {
+  rpc GetGPUInstances(GetGPUInstancesRequest)
+    returns (GetGPUInstancesResponse);
+  rpc GetGPUInstance(GetGPUInstanceRequest)
+    returns (GetGPUInstanceResponse);
+  rpc CheckHealth(CheckHealthRequest)
+    returns (CheckHealthResponse);
+}
+
+enum GPUKind {
+  NVIDIA = 0;
+}
+
+message GPU {
+  string uuid = 1;
+  GPUKind kind = 2;
+  uint64 freeMemory = 3;
+  uint64 usedMemory = 4;
+  uint64 totalMemory = 5;
+}
+
+message GetGPUInstancesRequest {}
+
+message GetGPUInstancesResponse {
+  repeated GPU instances = 1;
+}
+
+message GetGPUInstanceRequest {
+  string uuid = 1;
+}
+
+message GetGPUInstanceResponse {
+  GPU instance = 1;
+}
+
+message CheckHealthRequest {}
+
+message CheckHealthResponse {
+  string status = 1;
+}
