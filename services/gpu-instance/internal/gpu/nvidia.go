@@ -1,36 +1,50 @@
 package gpu
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 
+	pb "github.com/LokeshMudhalvan/GPU-Max/proto/gpuinstance"
 	"github.com/LokeshMudhalvan/GPU-Max/services/gpu-instance/internal/models"
 	"github.com/NVIDIA/go-nvml/pkg/nvml"
 )
+
+var ErrInvalidGPUUUID = errors.New("GPU with uuid could not be found")
 
 type NvidiaGPUController struct {
 	nvml      nvml.Interface
 	instances map[string]*NvidiaGPUInstance
 }
 
-func NewNvidiaGPUController() (*NvidiaGPUController, error) {
-	nc := &NvidiaGPUController{
-		instances: make(map[string]*NvidiaGPUInstance),
-	}
-	i := nvml.New()
-	if ret := i.Init(); ret != nvml.SUCCESS {
-		return nc, ret
-	}
-	nc.nvml = i
-	return nc, nil
+func NewDefautlNvidiaGPUController() (*NvidiaGPUController, error) {
+	return NewNvidiaGPUController(nvml.New())
 }
 
-func (nc *NvidiaGPUController) GetInstances() ([]models.Instance, error) {
+func NewNvidiaGPUController(nvmlClient nvml.Interface) (*NvidiaGPUController, error) {
+	if ret := nvmlClient.Init(); ret != nvml.SUCCESS {
+		return nil, ret
+	}
+	return &NvidiaGPUController{
+		nvml:      nvmlClient,
+		instances: make(map[string]*NvidiaGPUInstance),
+	}, nil
+}
+
+func (nc *NvidiaGPUController) GetInstances(ctx context.Context) ([]models.Instance, error) {
 	var instances []models.Instance
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	count, ret := nc.nvml.DeviceGetCount()
 	if ret != nvml.SUCCESS {
 		return nil, ret
 	}
 	for i := 0; i < count; i++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		device, ret := nc.nvml.DeviceGetHandleByIndex(i)
 		if ret != nvml.SUCCESS {
 			slog.Warn("failed to get NVIDIA device handle by index.", "index", i, "reason", ret.String())
@@ -42,12 +56,28 @@ func (nc *NvidiaGPUController) GetInstances() ([]models.Instance, error) {
 		}
 		instance, ok := nc.instances[uuid]
 		if !ok {
-			instance = NewNvidiaGPUInstance(device)
+			instance, err := NewNvidiaGPUInstance(device)
+			if err != nil {
+				slog.Error("failed to create GPU instance. Skipping to the next GPU.", "error", err)
+				continue
+			}
 			nc.instances[uuid] = instance
 		}
 		instances = append(instances, instance)
 	}
 	return instances, nil
+}
+
+func (nc *NvidiaGPUController) GetInstance(ctx context.Context, uuid string) (models.Instance, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	instance, ok := nc.instances[uuid]
+	if !ok {
+		return nil, ErrInvalidGPUUUID
+	}
+	return instance, nil
 }
 
 func (nc *NvidiaGPUController) Close() error {
@@ -62,51 +92,30 @@ type NvidiaGPUInstance struct {
 	device nvml.Device
 }
 
-func NewNvidiaGPUInstance(device nvml.Device) *NvidiaGPUInstance {
+func NewNvidiaGPUInstance(device nvml.Device) (*NvidiaGPUInstance, error) {
 	n := &NvidiaGPUInstance{
 		device: device,
 	}
 	uuid, ret := device.GetUUID()
 	if ret != nvml.SUCCESS {
-		slog.Warn("failed to fetch NVIDIA GPU UUID, continuing without UUID", "reason", ret.String())
-		return n
+		return nil, fmt.Errorf("failed to fetch NVIDIA GPU UUID: %s", ret.String())
 	}
 	n.uuid = uuid
-	return n
+	return n, nil
 }
 
 func (n *NvidiaGPUInstance) GetUUID() string {
 	return n.uuid
 }
 
-func (n *NvidiaGPUInstance) TotalMemory() (uint64, error) {
-	info, err := n.getMemoryInfo()
-	if err != nil {
-		return 0, err
-	}
-	return info.Total, nil
-}
-
-func (n *NvidiaGPUInstance) UsedMemory() (uint64, error) {
-	info, err := n.getMemoryInfo()
-	if err != nil {
-		return 0, err
-	}
-	return info.Used, nil
-}
-
-func (n *NvidiaGPUInstance) FreeMemory() (uint64, error) {
-	info, err := n.getMemoryInfo()
-	if err != nil {
-		return 0, err
-	}
-	return info.Free, nil
-}
-
-func (n *NvidiaGPUInstance) getMemoryInfo() (nvml.Memory_v2, error) {
+func (n *NvidiaGPUInstance) GetMemoryInfo() (nvml.Memory_v2, error) {
 	info, ret := n.device.GetMemoryInfo_v2()
 	if ret != nvml.SUCCESS {
 		return info, ret
 	}
 	return info, nil
+}
+
+func (n *NvidiaGPUInstance) GetKind() pb.GPUKind {
+	return pb.GPUKind_NVIDIA
 }
