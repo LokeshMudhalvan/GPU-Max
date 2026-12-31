@@ -7,11 +7,12 @@
 package gpuinstance
 
 import (
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
+
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -433,18 +434,21 @@ func file_gpu_instance_proto_rawDescGZIP() []byte {
 	return file_gpu_instance_proto_rawDescData
 }
 
-var file_gpu_instance_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_gpu_instance_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
-var file_gpu_instance_proto_goTypes = []any{
-	(GPUKind)(0),                    // 0: gpuinstance.GPUKind
-	(*GPU)(nil),                     // 1: gpuinstance.GPU
-	(*GetGPUInstancesRequest)(nil),  // 2: gpuinstance.GetGPUInstancesRequest
-	(*GetGPUInstancesResponse)(nil), // 3: gpuinstance.GetGPUInstancesResponse
-	(*GetGPUInstanceRequest)(nil),   // 4: gpuinstance.GetGPUInstanceRequest
-	(*GetGPUInstanceResponse)(nil),  // 5: gpuinstance.GetGPUInstanceResponse
-	(*CheckHealthRequest)(nil),      // 6: gpuinstance.CheckHealthRequest
-	(*CheckHealthResponse)(nil),     // 7: gpuinstance.CheckHealthResponse
-}
+var (
+	file_gpu_instance_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+	file_gpu_instance_proto_msgTypes  = make([]protoimpl.MessageInfo, 7)
+	file_gpu_instance_proto_goTypes   = []any{
+		GPUKind(0),                      // 0: gpuinstance.GPUKind
+		(*GPU)(nil),                     // 1: gpuinstance.GPU
+		(*GetGPUInstancesRequest)(nil),  // 2: gpuinstance.GetGPUInstancesRequest
+		(*GetGPUInstancesResponse)(nil), // 3: gpuinstance.GetGPUInstancesResponse
+		(*GetGPUInstanceRequest)(nil),   // 4: gpuinstance.GetGPUInstanceRequest
+		(*GetGPUInstanceResponse)(nil),  // 5: gpuinstance.GetGPUInstanceResponse
+		(*CheckHealthRequest)(nil),      // 6: gpuinstance.CheckHealthRequest
+		(*CheckHealthResponse)(nil),     // 7: gpuinstance.CheckHealthResponse
+	}
+)
+
 var file_gpu_instance_proto_depIdxs = []int32{
 	0, // 0: gpuinstance.GPU.kind:type_name -> gpuinstance.GPUKind
 	1, // 1: gpuinstance.GetGPUInstancesResponse.instances:type_name -> gpuinstance.GPU
