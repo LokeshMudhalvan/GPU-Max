@@ -47,14 +47,15 @@ func (nc *NvidiaGPUController) GetInstances(ctx context.Context) ([]models.Insta
 		}
 		device, ret := nc.nvml.DeviceGetHandleByIndex(i)
 		if ret != nvml.SUCCESS {
-			slog.Warn("failed to get NVIDIA device handle by index.", "index", i, "reason", ret.String())
+			slog.Warn("failed to get NVIDIA device handle by index. Skipping to next device.", "index", i, "reason", ret.String())
 			continue
 		}
 		uuid, ret := device.GetUUID()
 		if ret != nvml.SUCCESS {
-			return instances, ret
+			slog.Warn("failed to get NVIDIA device UUID by index. Skipping to next device", "index", i, "reason", ret.String())
+			continue
 		}
-		instance, ok := nc.instances[uuid]
+		_, ok := nc.instances[uuid]
 		if !ok {
 			instance, err := NewNvidiaGPUInstance(device)
 			if err != nil {
@@ -63,6 +64,8 @@ func (nc *NvidiaGPUController) GetInstances(ctx context.Context) ([]models.Insta
 			}
 			nc.instances[uuid] = instance
 		}
+	}
+	for _, instance := range nc.instances {
 		instances = append(instances, instance)
 	}
 	return instances, nil
