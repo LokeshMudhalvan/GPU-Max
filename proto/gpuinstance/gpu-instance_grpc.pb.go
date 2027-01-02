@@ -8,7 +8,6 @@ package gpuinstance
 
 import (
 	context "context"
-
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
@@ -92,11 +91,9 @@ type UnimplementedGPUInstanceServiceServer struct{}
 func (UnimplementedGPUInstanceServiceServer) GetGPUInstances(context.Context, *GetGPUInstancesRequest) (*GetGPUInstancesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetGPUInstances not implemented")
 }
-
 func (UnimplementedGPUInstanceServiceServer) GetGPUInstance(context.Context, *GetGPUInstanceRequest) (*GetGPUInstanceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetGPUInstance not implemented")
 }
-
 func (UnimplementedGPUInstanceServiceServer) CheckHealth(context.Context, *CheckHealthRequest) (*CheckHealthResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CheckHealth not implemented")
 }

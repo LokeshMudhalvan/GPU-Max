@@ -7,12 +7,11 @@
 package gpuinstance
 
 import (
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
-
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -25,16 +24,19 @@ const (
 type GPUKind int32
 
 const (
-	GPUKind_NVIDIA GPUKind = 0
+	GPUKind_MOCK   GPUKind = 0
+	GPUKind_NVIDIA GPUKind = 1
 )
 
 // Enum value maps for GPUKind.
 var (
 	GPUKind_name = map[int32]string{
-		0: "NVIDIA",
+		0: "MOCK",
+		1: "NVIDIA",
 	}
 	GPUKind_value = map[string]int32{
-		"NVIDIA": 0,
+		"MOCK":   0,
+		"NVIDIA": 1,
 	}
 )
 
@@ -117,7 +119,7 @@ func (x *GPU) GetKind() GPUKind {
 	if x != nil {
 		return x.Kind
 	}
-	return GPUKind_NVIDIA
+	return GPUKind_MOCK
 }
 
 func (x *GPU) GetFreeMemory() uint64 {
@@ -413,10 +415,11 @@ const file_gpu_instance_proto_rawDesc = "" +
 	"\binstance\x18\x01 \x01(\v2\x10.gpuinstance.GPUR\binstance\"\x14\n" +
 	"\x12CheckHealthRequest\"-\n" +
 	"\x13CheckHealthResponse\x12\x16\n" +
-	"\x06status\x18\x01 \x01(\tR\x06status*\x15\n" +
-	"\aGPUKind\x12\n" +
+	"\x06status\x18\x01 \x01(\tR\x06status*\x1f\n" +
+	"\aGPUKind\x12\b\n" +
+	"\x04MOCK\x10\x00\x12\n" +
 	"\n" +
-	"\x06NVIDIA\x10\x002\x9f\x02\n" +
+	"\x06NVIDIA\x10\x012\x9f\x02\n" +
 	"\x12GPUInstanceService\x12\\\n" +
 	"\x0fGetGPUInstances\x12#.gpuinstance.GetGPUInstancesRequest\x1a$.gpuinstance.GetGPUInstancesResponse\x12Y\n" +
 	"\x0eGetGPUInstance\x12\".gpuinstance.GetGPUInstanceRequest\x1a#.gpuinstance.GetGPUInstanceResponse\x12P\n" +
@@ -434,21 +437,18 @@ func file_gpu_instance_proto_rawDescGZIP() []byte {
 	return file_gpu_instance_proto_rawDescData
 }
 
-var (
-	file_gpu_instance_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-	file_gpu_instance_proto_msgTypes  = make([]protoimpl.MessageInfo, 7)
-	file_gpu_instance_proto_goTypes   = []any{
-		GPUKind(0),                      // 0: gpuinstance.GPUKind
-		(*GPU)(nil),                     // 1: gpuinstance.GPU
-		(*GetGPUInstancesRequest)(nil),  // 2: gpuinstance.GetGPUInstancesRequest
-		(*GetGPUInstancesResponse)(nil), // 3: gpuinstance.GetGPUInstancesResponse
-		(*GetGPUInstanceRequest)(nil),   // 4: gpuinstance.GetGPUInstanceRequest
-		(*GetGPUInstanceResponse)(nil),  // 5: gpuinstance.GetGPUInstanceResponse
-		(*CheckHealthRequest)(nil),      // 6: gpuinstance.CheckHealthRequest
-		(*CheckHealthResponse)(nil),     // 7: gpuinstance.CheckHealthResponse
-	}
-)
-
+var file_gpu_instance_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_gpu_instance_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_gpu_instance_proto_goTypes = []any{
+	(GPUKind)(0),                    // 0: gpuinstance.GPUKind
+	(*GPU)(nil),                     // 1: gpuinstance.GPU
+	(*GetGPUInstancesRequest)(nil),  // 2: gpuinstance.GetGPUInstancesRequest
+	(*GetGPUInstancesResponse)(nil), // 3: gpuinstance.GetGPUInstancesResponse
+	(*GetGPUInstanceRequest)(nil),   // 4: gpuinstance.GetGPUInstanceRequest
+	(*GetGPUInstanceResponse)(nil),  // 5: gpuinstance.GetGPUInstanceResponse
+	(*CheckHealthRequest)(nil),      // 6: gpuinstance.CheckHealthRequest
+	(*CheckHealthResponse)(nil),     // 7: gpuinstance.CheckHealthResponse
+}
 var file_gpu_instance_proto_depIdxs = []int32{
 	0, // 0: gpuinstance.GPU.kind:type_name -> gpuinstance.GPUKind
 	1, // 1: gpuinstance.GetGPUInstancesResponse.instances:type_name -> gpuinstance.GPU

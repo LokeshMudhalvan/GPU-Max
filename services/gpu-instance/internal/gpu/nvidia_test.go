@@ -1,40 +1,12 @@
 package gpu
 
 import (
-	"context"
+	"errors"
 	"testing"
 
+	"github.com/LokeshMudhalvan/GPU-Max/services/gpu-instance/internal/mocks"
 	"github.com/NVIDIA/go-nvml/pkg/nvml"
 )
-
-type mockDevice struct {
-	nvml.Device
-	uuid string
-	ret  nvml.Return
-}
-
-func (m *mockDevice) GetUUID() (string, nvml.Return) {
-	return m.uuid, m.ret
-}
-
-type mockInterface struct {
-	nvml.Interface
-	count   int
-	ret     nvml.Return
-	devices []nvml.Device
-}
-
-func (m *mockInterface) Init() nvml.Return {
-	return nvml.SUCCESS
-}
-
-func (m *mockInterface) DeviceGetCount() (int, nvml.Return) {
-	return m.count, m.ret
-}
-
-func (m *mockInterface) DeviceGetHandleByIndex(index int) (nvml.Device, nvml.Return) {
-	return m.devices[index], m.devices[index].(*mockDevice).ret
-}
 
 func TestNewNvidiaGPUInstance(t *testing.T) {
 	tests := []struct {
@@ -44,16 +16,16 @@ func TestNewNvidiaGPUInstance(t *testing.T) {
 	}{
 		{
 			"test success",
-			&mockDevice{
-				uuid: "123",
-				ret:  nvml.SUCCESS,
+			&mocks.MockDevice{
+				Uuid: "123",
+				Ret:  nvml.SUCCESS,
 			},
 			false,
 		},
 		{
 			"test failure",
-			&mockDevice{
-				ret: nvml.ERROR_UNKNOWN,
+			&mocks.MockDevice{
+				Ret: nvml.ERROR_UNKNOWN,
 			},
 			true,
 		},
@@ -77,111 +49,105 @@ func TestGetInstances(t *testing.T) {
 	tests := []struct {
 		name          string
 		i             nvml.Interface
-		ctx           context.Context
 		wantErr       bool
 		expectedCount int
 	}{
 		{
 			"test worker with single device",
-			&mockInterface{
-				count: 1,
-				ret:   nvml.SUCCESS,
-				devices: []nvml.Device{
-					&mockDevice{
-						uuid: "1",
-						ret:  nvml.SUCCESS,
+			&mocks.MockInterface{
+				Count: 1,
+				Ret:   nvml.SUCCESS,
+				Devices: []nvml.Device{
+					&mocks.MockDevice{
+						Uuid: "1",
+						Ret:  nvml.SUCCESS,
 					},
 				},
 			},
-			context.TODO(),
 			false,
 			1,
 		},
 		{
 			"test worker with multiple devices",
-			&mockInterface{
-				count: 3,
-				ret:   nvml.SUCCESS,
-				devices: []nvml.Device{
-					&mockDevice{
-						uuid: "1",
-						ret:  nvml.SUCCESS,
+			&mocks.MockInterface{
+				Count: 3,
+				Ret:   nvml.SUCCESS,
+				Devices: []nvml.Device{
+					&mocks.MockDevice{
+						Uuid: "1",
+						Ret:  nvml.SUCCESS,
 					},
-					&mockDevice{
-						uuid: "2",
-						ret:  nvml.SUCCESS,
+					&mocks.MockDevice{
+						Uuid: "2",
+						Ret:  nvml.SUCCESS,
 					},
-					&mockDevice{
-						uuid: "3",
-						ret:  nvml.SUCCESS,
+					&mocks.MockDevice{
+						Uuid: "3",
+						Ret:  nvml.SUCCESS,
 					},
 				},
 			},
-			context.TODO(),
 			false,
 			3,
 		},
 		{
 			"test failure due to DeviceGetCount",
-			&mockInterface{
-				count: 1,
-				ret:   nvml.ERROR_UNKNOWN,
-				devices: []nvml.Device{
-					&mockDevice{
-						uuid: "1",
-						ret:  nvml.SUCCESS,
+			&mocks.MockInterface{
+				Count: 1,
+				Ret:   nvml.ERROR_UNKNOWN,
+				Devices: []nvml.Device{
+					&mocks.MockDevice{
+						Uuid: "1",
+						Ret:  nvml.SUCCESS,
 					},
 				},
 			},
-			context.TODO(),
 			true,
 			0,
 		},
 		{
 			"test behaviour due to failed DeviceGetHandleByIndex",
-			&mockInterface{
-				count: 3,
-				ret:   nvml.SUCCESS,
-				devices: []nvml.Device{
-					&mockDevice{
-						uuid: "1",
-						ret:  nvml.ERROR_UNKNOWN,
+			&mocks.MockInterface{
+				Count: 3,
+				Ret:   nvml.SUCCESS,
+				Devices: []nvml.Device{
+					&mocks.MockDevice{
+						Uuid: "1",
+						Ret:  nvml.ERROR_UNKNOWN,
 					},
-					&mockDevice{
-						uuid: "2",
-						ret:  nvml.SUCCESS,
+					&mocks.MockDevice{
+						Uuid: "2",
+						Ret:  nvml.SUCCESS,
 					},
-					&mockDevice{
-						uuid: "3",
-						ret:  nvml.SUCCESS,
+					&mocks.MockDevice{
+						Uuid: "3",
+						Ret:  nvml.SUCCESS,
 					},
 				},
 			},
-			context.TODO(),
 			false,
 			2,
 		},
 		{
 			"test behaviour due to duplicate device",
-			&mockInterface{
-				count: 3,
-				ret:   nvml.SUCCESS,
-				devices: []nvml.Device{
-					&mockDevice{
-						uuid: "1",
-						ret:  nvml.SUCCESS,
+			&mocks.MockInterface{
+				Count: 3,
+				Ret:   nvml.SUCCESS,
+				Devices: []nvml.Device{
+					&mocks.MockDevice{
+						Uuid: "1",
+						Ret:  nvml.SUCCESS,
 					},
-					&mockDevice{
-						uuid: "2",
-						ret:  nvml.SUCCESS,
+					&mocks.MockDevice{
+						Uuid: "2",
+						Ret:  nvml.SUCCESS,
 					},
-					&mockDevice{
-						uuid: "2",
-						ret:  nvml.SUCCESS,
+					&mocks.MockDevice{
+						Uuid: "2",
+						Ret:  nvml.SUCCESS,
 					},
 				},
 			},
-			context.TODO(),
 			false,
 			2,
 		},
@@ -193,15 +159,87 @@ func TestGetInstances(t *testing.T) {
 			if err != nil {
 				t.Fatalf("unexpected error creating Nvidia GPU controller")
 			}
-			instances, err := controller.GetInstances(tt.ctx)
+			instances, err := controller.GetInstances(t.Context())
 			if len(instances) != tt.expectedCount {
 				t.Fatalf("expected count: %d, receieved count: %d", tt.expectedCount, len(instances))
 			}
 			if !tt.wantErr && err != nil {
-				t.Fatalf("no error expected when getting instances. Got err %s", err)
+				t.Fatalf("no error expected when getting instances. Got err %v", err)
 			}
 			if tt.wantErr && err == nil {
 				t.Fatalf("expected an error, got none")
+			}
+		})
+	}
+}
+
+func TestGetInstance(t *testing.T) {
+	tests := []struct {
+		name    string
+		uuid    string
+		wantErr bool
+	}{
+		{
+			"Test valid GPU UUID",
+			"1",
+			false,
+		},
+		{
+			"Test invalid GPU UUID",
+			"10",
+			true,
+		},
+	}
+	i := &mocks.MockInterface{
+		Count: 3,
+		Ret:   nvml.SUCCESS,
+		Devices: []nvml.Device{
+			&mocks.MockDevice{
+				Uuid: "1",
+				Ret:  nvml.SUCCESS,
+			},
+			&mocks.MockDevice{
+				Uuid: "2",
+				Ret:  nvml.SUCCESS,
+			},
+			&mocks.MockDevice{
+				Uuid: "3",
+				Ret:  nvml.SUCCESS,
+			},
+		},
+	}
+
+	controller, err := NewNvidiaGPUController(i)
+	if err != nil {
+		t.Fatalf("unexpected error creating Nvidia GPU controller: %v", err)
+	}
+	if _, err = controller.GetInstances(t.Context()); err != nil {
+		t.Fatalf("unexpected error trying to get GPU instances: %v", err)
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			instance, err := controller.GetInstance(t.Context(), tt.uuid)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("expected to get an error, receieved no error")
+				}
+				if !errors.Is(err, ErrInvalidGPUUUID) {
+					t.Fatalf("unexpected error type returned. Expected an ErrInvalidGPUUUID")
+				}
+				if instance != nil {
+					t.Fatalf("expected to get a nil instance on error, receieved a non nil instance")
+				}
+			} else {
+				if err != nil {
+					t.Fatalf("no error expected when getting an instance. Got err %v", err)
+				}
+				if instance == nil {
+					t.Fatalf("expected to get an instance, receieved nil instead")
+				}
+				if instance.GetUUID() != tt.uuid {
+					t.Fatalf("expected an instance with UUID: %s. Received an instance with UUID: %s", tt.uuid, instance.GetUUID())
+				}
 			}
 		})
 	}

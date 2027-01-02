@@ -14,7 +14,8 @@ service GPUInstanceService {
 }
 
 enum GPUKind {
-  NVIDIA = 0;
+  MOCK = 0;
+  NVIDIA = 1;
 }
 
 message GPU {

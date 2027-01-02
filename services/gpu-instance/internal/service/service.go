@@ -9,14 +9,11 @@ import (
 
 type GPUService struct {
 	gpuController models.GPUController
-	// Assumption: Each GPU worker only ever has a single kind of GPU
-	kind pb.GPUKind
 }
 
-func NewGPUService(controller models.GPUController, kind pb.GPUKind) *GPUService {
+func NewGPUService(controller models.GPUController) *GPUService {
 	return &GPUService{
 		gpuController: controller,
-		kind:          kind,
 	}
 }
 
@@ -27,7 +24,7 @@ func (g *GPUService) GetGPUInstances(ctx context.Context) ([]*pb.GPU, error) {
 		return gpus, err
 	}
 	for _, instance := range instances {
-		gpu, err := g.convertInstanceToGPU(instance)
+		gpu, err := convertInstanceToGPU(instance)
 		if err != nil {
 			return gpus, err
 		}
@@ -41,10 +38,10 @@ func (g *GPUService) GetGPUInstance(ctx context.Context, uuid string) (*pb.GPU, 
 	if err != nil {
 		return nil, err
 	}
-	return g.convertInstanceToGPU(instance)
+	return convertInstanceToGPU(instance)
 }
 
-func (g *GPUService) convertInstanceToGPU(instance models.Instance) (*pb.GPU, error) {
+func convertInstanceToGPU(instance models.Instance) (*pb.GPU, error) {
 	memoryInfo, err := instance.GetMemoryInfo()
 	if err != nil {
 		return nil, err
@@ -54,6 +51,6 @@ func (g *GPUService) convertInstanceToGPU(instance models.Instance) (*pb.GPU, er
 		Kind:        instance.GetKind(),
 		FreeMemory:  memoryInfo.Free,
 		TotalMemory: memoryInfo.Total,
-		UsedMemory:  memoryInfo.Total - memoryInfo.Free,
+		UsedMemory:  memoryInfo.Used,
 	}, nil
 }
